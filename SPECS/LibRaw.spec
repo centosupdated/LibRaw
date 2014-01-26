@@ -2,7 +2,7 @@
 Summary: Library for reading RAW files obtained from digital photo cameras
 Name: LibRaw
 Version: 0.14.8
-Release: 2%{?dist}
+Release: 5%{?dist}.20120830git98d925
 License: GPLv3+
 Group: Development/Libraries
 URL: http://www.libraw.org
@@ -11,11 +11,17 @@ BuildRequires: lcms2-devel
 BuildRequires: jasper-devel
 
 
-Source0: http://www.libraw.org/data/%{name}-%{version}.tar.gz
+#Source0: http://www.libraw.org/data/%{name}-%{version}.tar.gz
+# git clone https://github.com/LibRaw/LibRaw.git
+# git checkout 0.14-stable
+# rm -rf .git
+# ./mkdist.sh
+# cd .. ; mv LibRaw/ LibRaw-98d925/
+# tar -czf LibRaw-98d925.tar.gz LibRaw-98d925/
+Source0: LibRaw-98d925.tar.gz
+#Source0: http://www.libraw.org/data/%{name}-%{version}.tar.gz
 Source1: http://www.libraw.org/data/%{name}-demosaic-pack-GPL2-%{version}.tar.gz
 Source2: http://www.libraw.org/data/%{name}-demosaic-pack-GPL3-%{version}.tar.gz
-#Patch0: LibRaw-0.14.7-segfault.patch
-Patch1: LibRaw-0.14.8-errorhandling.patch
 
 %description
 LibRaw is a library for reading RAW files obtained from digital photo
@@ -43,9 +49,7 @@ Group: Development/Libraries
 LibRaw static development libraries.
 
 %prep
-%setup -q -a1 -a2
-#%patch0 -p0
-%patch1 -p1
+%setup -q -a1 -a2 -n LibRaw-98d925
 
 %build
 %configure --enable-examples=no --enable-jasper --enable-lcms \
@@ -84,6 +88,16 @@ make install DESTDIR=%{buildroot}
 %postun -p /sbin/ldconfig
 
 %changelog
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 0.14.8-5.20120830git98d925
+- Mass rebuild 2014-01-24
+
+* Wed Jan  8 2014 Debarshi Ray <rishi@fedoraproject.org> - 0.14.8-4.20120830git98d925
+- Fix CVE-2013-1438 and CVE-2013-1439
+- Resolves: #1002718
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 0.14.8-3
+- Mass rebuild 2013-12-27
+
 * Wed May 29 2013 Jon Ciesla <limburgher@gmail.com> - 0.14.8-2
 - Patch for double free, CVE-2013-2126, BZ 968387.
 
