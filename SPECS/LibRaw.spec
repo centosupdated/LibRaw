@@ -1,27 +1,19 @@
-
 Summary: Library for reading RAW files obtained from digital photo cameras
 Name: LibRaw
-Version: 0.14.8
-Release: 5%{?dist}.20120830git98d925
-License: GPLv3+
-Group: Development/Libraries
+Version: 0.19.2
+Release: 1%{?dist}
+License: BSD and (CDDL or LGPLv2)
 URL: http://www.libraw.org
 
-BuildRequires: lcms2-devel
-BuildRequires: jasper-devel
+BuildRequires: gcc-c++
+BuildRequires: pkgconfig(lcms2)
+BuildRequires: pkgconfig(jasper)
+BuildRequires: pkgconfig(libjpeg)
+BuildRequires: autoconf automake libtool
 
-
-#Source0: http://www.libraw.org/data/%{name}-%{version}.tar.gz
-# git clone https://github.com/LibRaw/LibRaw.git
-# git checkout 0.14-stable
-# rm -rf .git
-# ./mkdist.sh
-# cd .. ; mv LibRaw/ LibRaw-98d925/
-# tar -czf LibRaw-98d925.tar.gz LibRaw-98d925/
-Source0: LibRaw-98d925.tar.gz
-#Source0: http://www.libraw.org/data/%{name}-%{version}.tar.gz
-Source1: http://www.libraw.org/data/%{name}-demosaic-pack-GPL2-%{version}.tar.gz
-Source2: http://www.libraw.org/data/%{name}-demosaic-pack-GPL3-%{version}.tar.gz
+Source0: http://www.libraw.org/data/%{name}-%{version}.tar.gz
+Patch0:  LibRaw-0.6.0-pkgconfig.patch
+Provides: bundled(dcraw) = 9.25
 
 %description
 LibRaw is a library for reading RAW files obtained from digital photo
@@ -32,8 +24,7 @@ drawbacks have already been eliminated and part will be fixed in future.
 
 %package devel
 Summary: LibRaw development libraries
-Group: Development/Libraries
-Requires:   %{name} = %{version}-%{release}
+Requires:   %{name}%{?_isa} = %{version}-%{release}
 
 %description devel
 LibRaw development libraries.
@@ -43,51 +34,100 @@ against LibRaw.
 
 %package static
 Summary: LibRaw static development libraries
-Group: Development/Libraries
+Requires: %{name}-devel%{?_isa} = %{version}-%{release}
 
 %description static
 LibRaw static development libraries.
 
+%if 0%{?rhel} != 7
+%package samples
+Summary: LibRaw sample programs
+Requires: %{name} = %{version}-%{release}
+
+%description samples
+LibRaw sample programs
+%endif
+
 %prep
-%setup -q -a1 -a2 -n LibRaw-98d925
+%setup -q
+
+%patch0 -p0 -b .pkgconfig
 
 %build
-%configure --enable-examples=no --enable-jasper --enable-lcms \
-	--enable-demosaic-pack-gpl2 --enable-demosaic-pack-gpl3
-make %{?_smp_mflags}
+autoreconf -if
+%configure \
+%if 0%{?rhel} == 7
+    --enable-examples=no \
+%else
+    --enable-examples=yes \
+%endif
+    --enable-jasper \
+    --enable-jpeg \
+    --enable-lcms \
+    --enable-openmp
+
+# https://fedoraproject.org/wiki/Packaging:Guidelines#Beware_of_Rpath
+sed -i 's|^hardcode_libdir_flag_spec=.*|hardcode_libdir_flag_spec=""|g' libtool
+sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
+
+%make_build
 
 %install
 cp -pr doc manual
-chmod 644 LICENSE.CDDL LICENSE.LGPL COPYRIGHT Changelog.txt Changelog.rus
+chmod 644 LICENSE.CDDL LICENSE.LGPL COPYRIGHT Changelog.txt
 chmod 644 manual/*.html
 
 # The Libraries
-make install DESTDIR=%{buildroot}
+%make_install
 
-%files
-%defattr(-,root,root,-)
-%doc LICENSE.CDDL LICENSE.LGPL COPYRIGHT Changelog.txt Changelog.rus
-%{_libdir}/*.so.*
+rm -rfv samples/.deps
+rm -fv samples/.dirstamp
+rm -fv samples/*.o
 
-%files static
-%defattr(-,root,root,-)
-%{_libdir}/*.a
-
-%files devel
-%defattr(-,root,root,-)
-%doc manual
-%doc samples
-%dir %{_includedir}/libraw
-%{_includedir}/libraw/*.h
-%{_libdir}/*.so
-%{_libdir}/pkgconfig/*.pc
-%exclude %{_libdir}/*.la
-%exclude %{_docdir}/libraw/*
+rm -fv %{buildroot}%{_libdir}/lib*.la
 
 %post -p /sbin/ldconfig
 %postun -p /sbin/ldconfig
 
+%files
+%doc Changelog.txt
+%license LICENSE.CDDL LICENSE.LGPL COPYRIGHT
+%{_libdir}/libraw.so.19*
+%{_libdir}/libraw_r.so.19*
+
+%files static
+%{_libdir}/libraw.a
+%{_libdir}/libraw_r.a
+
+%files devel
+%doc manual
+%doc samples
+%{_includedir}/libraw/
+%{_libdir}/libraw.so
+%{_libdir}/libraw_r.so
+%{_libdir}/pkgconfig/libraw.pc
+%{_libdir}/pkgconfig/libraw_r.pc
+%exclude %{_docdir}/libraw/*
+
+%if 0%{?rhel} != 7
+%files samples
+%{_bindir}/*
+%endif
+
+
 %changelog
+* Wed Jan  2 2019 Debarshi Ray <rishi@fedoraproject.org> - 0.19.2-1
+- Update to 0.19.2
+- Resolves: #1543597
+
+* Wed Jan  2 2019 Debarshi Ray <rishi@fedoraproject.org> - 0.19.1-2
+- Remove the samples subpackage from RHEL 7
+- Resolves: #1543597
+
+* Mon Dec 17 2018 Debarshi Ray <rishi@fedoraproject.org> - 0.19.1-1
+- Update to 0.19.1
+- Resolves: #1543597
+
 * Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 0.14.8-5.20120830git98d925
 - Mass rebuild 2014-01-24
 
@@ -150,10 +190,10 @@ make install DESTDIR=%{buildroot}
 * Sat Nov 13 2010 Siddhesh Poyarekar <siddhesh.poyarekar@gmail.com> 0.9.1-9
 - Build position independent object code
 
-* Sun Jul 08 2010 Siddhesh Poyarekar <siddhesh.poyarekar@gmail.com> 0.9.1-8
+* Thu Jul 08 2010 Siddhesh Poyarekar <siddhesh.poyarekar@gmail.com> 0.9.1-8
 - Remove LibRaw license since we're not distributing LibRaw under its terms
 
-* Sun Jul 07 2010 Siddhesh Poyarekar <siddhesh.poyarekar@gmail.com> 0.9.1-7
+* Wed Jul 07 2010 Siddhesh Poyarekar <siddhesh.poyarekar@gmail.com> 0.9.1-7
 - Buildroot is unnecessary
 - Corrected license to LGPLv2 or CDDL
 
@@ -175,7 +215,7 @@ make install DESTDIR=%{buildroot}
 - Remove the clean section since it is not needed in F-13 and later
 - Correct installation of docs into defaultdocdir instead of docdir
 
-* Fri Jun 10 2010 Siddhesh Poyarekar <siddhesh.poyarekar@gmail.com> 0.9.1-2
+* Thu Jun 10 2010 Siddhesh Poyarekar <siddhesh.poyarekar@gmail.com> 0.9.1-2
 - Disable lcms and openmp support by default so that we're in line with
   upstream default
 
