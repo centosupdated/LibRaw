@@ -1,6 +1,6 @@
 Summary: Library for reading RAW files obtained from digital photo cameras
 Name: LibRaw
-Version: 0.19.2
+Version: 0.19.4
 Release: 1%{?dist}
 License: BSD and (CDDL or LGPLv2)
 URL: http://www.libraw.org
@@ -116,6 +116,10 @@ rm -fv %{buildroot}%{_libdir}/lib*.la
 
 
 %changelog
+* Wed Aug 14 2019 Debarshi Ray <rishi@fedoraproject.org> - 0.19.4-1
+- Update to 0.19.4
+- Resolves: #1741274
+
 * Wed Jan  2 2019 Debarshi Ray <rishi@fedoraproject.org> - 0.19.2-1
 - Update to 0.19.2
 - Resolves: #1543597
