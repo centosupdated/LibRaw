@@ -1,6 +1,6 @@
 Summary: Library for reading RAW files obtained from digital photo cameras
 Name: LibRaw
-Version: 0.19.1
+Version: 0.19.5
 Release: 1%{?dist}
 License: BSD and (CDDL or LGPLv2)
 URL: http://www.libraw.org
@@ -9,10 +9,10 @@ BuildRequires: gcc-c++
 BuildRequires: pkgconfig(lcms2)
 BuildRequires: pkgconfig(jasper)
 BuildRequires: pkgconfig(libjpeg)
+BuildRequires: autoconf automake libtool
 
 Source0: http://www.libraw.org/data/%{name}-%{version}.tar.gz
 Patch0:  LibRaw-0.6.0-pkgconfig.patch
-Patch1:  LibRaw-0.17.1-CVE-2015-8366-8367.patch
 Provides: bundled(dcraw) = 9.25
 
 %description
@@ -39,22 +39,28 @@ Requires: %{name}-devel%{?_isa} = %{version}-%{release}
 %description static
 LibRaw static development libraries.
 
+%if 0%{?rhel} != 7
 %package samples
 Summary: LibRaw sample programs
 Requires: %{name} = %{version}-%{release}
 
 %description samples
 LibRaw sample programs
+%endif
 
 %prep
 %setup -q
 
 %patch0 -p0 -b .pkgconfig
-%patch1 -p1 -b .CVE-2015-8366
 
 %build
+autoreconf -if
 %configure \
+%if 0%{?rhel} == 7
+    --enable-examples=no \
+%else
     --enable-examples=yes \
+%endif
     --enable-jasper \
     --enable-jpeg \
     --enable-lcms \
@@ -102,11 +108,17 @@ rm -fv %{buildroot}%{_libdir}/lib*.la
 %{_libdir}/pkgconfig/libraw_r.pc
 %exclude %{_docdir}/libraw/*
 
+%if 0%{?rhel} != 7
 %files samples
 %{_bindir}/*
+%endif
 
 
 %changelog
+* Wed Oct 30 2019 Debarshi Ray <rishi@fedoraproject.org> - 0.19.5-1
+- 0.19.5
+Resolves: #1671744
+
 * Fri Dec 14 2018 Debarshi Ray <rishi@fedoraproject.org> - 0.19.1-1
 - 0.19.1
 Resolves: #1654688
