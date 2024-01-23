@@ -1,7 +1,7 @@
 Summary: Library for reading RAW files obtained from digital photo cameras
 Name: LibRaw
 Version: 0.19.4
-Release: 1%{?dist}
+Release: 2%{?dist}
 License: BSD and (CDDL or LGPLv2)
 URL: http://www.libraw.org
 
@@ -12,7 +12,13 @@ BuildRequires: pkgconfig(libjpeg)
 BuildRequires: autoconf automake libtool
 
 Source0: http://www.libraw.org/data/%{name}-%{version}.tar.gz
+
 Patch0:  LibRaw-0.6.0-pkgconfig.patch
+
+# https://issues.redhat.com/browse/RHEL-9524
+# https://github.com/LibRaw/LibRaw/pull/611
+Patch1: LibRaw-check-for-input-buffer-size-on-datastream-gets.patch
+
 Provides: bundled(dcraw) = 9.25
 
 %description
@@ -52,6 +58,7 @@ LibRaw sample programs
 %setup -q
 
 %patch0 -p0 -b .pkgconfig
+%patch1 -p1 -b .cve-2021-32142
 
 %build
 autoreconf -if
@@ -116,6 +123,10 @@ rm -fv %{buildroot}%{_libdir}/lib*.la
 
 
 %changelog
+* Mon Oct 23 2023 Debarshi Ray <rishi@fedoraproject.org> - 0.19.4-2
+- Fix CVE-2021-32142
+- Resolves: RHEL-9524
+
 * Wed Aug 14 2019 Debarshi Ray <rishi@fedoraproject.org> - 0.19.4-1
 - Update to 0.19.4
 - Resolves: #1741274
